@@ -1,0 +1,25 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel de ofertas</title><meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#ee4d2d">
+<link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Painel">
+<style>body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#141312;color:#f1eee8;display:flex;min-height:100vh;align-items:center;justify-content:center}
+main{max-width:420px;padding:24px}h1{font-size:24px;margin:0 0 8px}a.b,button{display:block;width:100%;text-align:center;background:#ee4d2d;color:#fff;border:0;border-radius:12px;padding:14px;font:600 16px system-ui;text-decoration:none;margin:16px 0;cursor:pointer}
+button{background:#2d6cdf}ol{padding-left:20px;color:#a39d93}small{color:#a39d93}</style></head><body><main>
+<img src="icone-192.png" width="64" height="64" alt="" style="border-radius:14px">
+<h1>Painel de ofertas</h1>
+<a class="b" id="abrir" href="https://claude.ai/artifact/Qr5JSqDsbnEB24T532MZh6">Abrir painel</a>
+<button id="instalar" hidden>Instalar no celular</button>
+<div id="dicas"><b>Para instalar:</b><ol>
+<li><b>Android (Chrome):</b> menu ⋮ → <i>Instalar app</i> ou <i>Adicionar à tela inicial</i>.</li>
+<li><b>iPhone (Safari):</b> botão Compartilhar → <i>Adicionar à Tela de Início</i>.</li></ol></div>
+<small>O painel abre no Claude. Os dados continuam privados: só aparecem com a sua conta logada.</small>
+</main><script>
+const URL_P="https://claude.ai/artifact/Qr5JSqDsbnEB24T532MZh6";
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+const app=matchMedia("(display-mode: standalone)").matches||navigator.standalone||location.search.includes("app=1");
+if(app){document.getElementById("dicas").hidden=true; location.replace(URL_P);}
+let ev;addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;document.getElementById("instalar").hidden=false;});
+document.getElementById("instalar").onclick=()=>ev&&ev.prompt();
+</script></body></html>
