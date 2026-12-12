@@ -189,8 +189,9 @@ function App(){
   const [q,setQ]=useState("");
   const [reels,setReels]=useState([]);
   const [ganhos,setGanhos]=useState([]);
+  const [wpp,setWpp]=useState([]);
 
-  useEffect(()=>{ let unsub=null, unsubR=null, unsubG=null, alive=true;
+  useEffect(()=>{ let unsub=null, unsubR=null, unsubG=null, unsubW=null, alive=true;
     claude.use("db").then(db=>{
       if(!alive) return;
       if(!db){ setErro("Entre na sua conta para ver os envios."); setRows([]); return; }
@@ -204,9 +205,10 @@ function App(){
         list.sort((a,b)=>(str(b.data)+str(b.hora)).localeCompare(str(a.data)+str(a.hora)));
         setReels(list);
       }, ()=>{});
+      unsubW = db.collection("whatsapp").onSnapshot(snap=>{ const list=[]; snap.forEach(d=>list.push({id:d.id,...d.data()})); list.sort((a,b)=>(+a.ordem||0)-(+b.ordem||0)); setWpp(list); }, ()=>{});
       unsubG = db.collection("ganhos").onSnapshot(snap=>{ const list=[]; snap.forEach(d=>list.push({id:d.id,...d.data()})); setGanhos(list); }, ()=>{});
     });
-    return ()=>{ alive=false; if(typeof unsubG==="function") unsubG(); if(typeof unsub==="function") unsub(); if(typeof unsubR==="function") unsubR(); };
+    return ()=>{ alive=false; if(typeof unsubG==="function") unsubG(); if(typeof unsubW==="function") unsubW(); if(typeof unsub==="function") unsub(); if(typeof unsubR==="function") unsubR(); };
   },[]);
 
   const all = rows||[];
@@ -281,6 +283,14 @@ function App(){
         </tr>`)}
         ${(()=>{ const num=v=>{ const m=/([\d.]+(?:,\d+)?)/.exec(str(v)); return m?parseFloat(m[1].replace(/\./g,"").replace(",",".")):0; }; const sc=ganhos.reduce((a,g)=>a+num(g.cliques),0), sp=ganhos.reduce((a,g)=>a+num(g.pedidos),0), sg=ganhos.reduce((a,g)=>a+num(g.ganho),0);
           return html`<tr style=${{fontWeight:700}}><td>Total</td><td style=${{color:"var(--ok)"}}>${"R$ "+sg.toFixed(2).replace(".",",")}</td><td>${sc}</td><td>${sp}</td><td style=${{color:"var(--muted)",fontWeight:400}}>as duas lojas</td><td></td></tr>`; })()}
+      </tbody></table></div>`}
+    </${motion.div}>
+
+    <${motion.div} className="card" style=${{marginBottom:16}} initial=${{opacity:0,y:16}} animate=${{opacity:1,y:0}} transition=${{delay:.22}}>
+      <h2>Pessoas por WhatsApp ${wpp.length>0?html`<span className="sub" style=${{fontWeight:400}}> · grupos da bio · atualizado ${str(wpp[0].atualizado)}</span>`:null}</h2>
+      ${wpp.length===0 ? html`<div className="sub">Ainda sem contagem dos grupos.</div>` : html`<div style=${{overflowX:"auto"}}><table className="tbl" style=${{minWidth:0}}><thead><tr><th>Grupo</th><th>Pessoas</th><th>Pedidos de entrada</th></tr></thead><tbody>
+        ${wpp.map(g=>html`<tr key=${g.id}><td>${str(g.grupo)}</td><td><b>${str(g.membros)}</b></td><td style=${{color:+g.pedidos>0?"var(--warn)":"var(--muted)",fontWeight:+g.pedidos>0?700:400}}>${str(g.pedidos)}</td></tr>`)}
+        <tr style=${{fontWeight:700}}><td>Total</td><td>${wpp.reduce((a,g)=>a+(+g.membros||0),0)}</td><td>${wpp.reduce((a,g)=>a+(+g.pedidos||0),0)}</td></tr>
       </tbody></table></div>`}
     </${motion.div}>
 
