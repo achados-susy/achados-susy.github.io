@@ -231,11 +231,12 @@ function App(){
   const faltam = proximo ? mins(proximo[0])-sp.min : null;
   const calcPont = arr=>{ const ds=arr.filter(r=>r.status==="enviado").map(r=>atraso(r.programado,r.hora)).filter(d=>d!=null).map(d=>Math.max(0,d));
     const n=ds.length, ok=ds.filter(d=>d<=1).length; return {n,ok,pct:n?Math.round(ok/n*100):0,media:n?Math.round(ds.reduce((a,b)=>a+b,0)/n*10)/10:0,max:n?Math.max(...ds):0}; };
-  const pont = calcPont(all), pontHoje = calcPont(hojeRows);
+  const DESDE = "2026-12-12"; const recentes = all.filter(r=>str(r.data)>=DESDE);
+  const pont = calcPont(recentes), pontHoje = calcPont(hojeRows);
   const contar = (arr,fn)=>{ const m={}; arr.forEach(r=>{ const k=fn(r); if(k) m[k]=(m[k]||0)+1; }); return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,6); };
   const porCat = contar(all.filter(r=>r.status==="enviado"), r=>str(r.categoria).split(" (")[0]);
   const motivo = e=>{ e=str(e).toLowerCase(); if(/captcha|verifica/.test(e)) return "Verificação (captcha)"; if(/pausad/.test(e)) return "Automação pausada"; if(/pre[çc]o/.test(e)) return "Preço mudou"; if(/esgot/.test(e)) return "Esgotado"; if(/whatsapp|janela|permiss|acesso/.test(e)) return "WhatsApp / permissão"; return e?"Outro":"Sem motivo"; };
-  const problemas = contar(all.filter(r=>r.status==="pulado"||r.status==="falha"), r=>motivo(r.erro));
+  const problemas = contar(recentes.filter(r=>r.status==="pulado"||r.status==="falha"), r=>motivo(r.erro));
   const precoNum = p=>{ const m=/R\$\s?([\d.]+(?:,\d{1,2})?)/.exec(str(p)); return m?parseFloat(m[1].replace(/\./g,"").replace(",",".")):null; };
   const vals = all.filter(r=>r.status==="enviado").map(r=>precoNum(r.preco)).filter(v=>v!=null);
   const ticket = vals.length ? "R$ "+(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(2).replace(".",",") : "—";
@@ -310,7 +311,7 @@ function App(){
 
     <div className="cols3">
       <${motion.div} className="card" initial=${{opacity:0,y:16}} animate=${{opacity:1,y:0}} transition=${{delay:.3}}>
-        <h2>Pontualidade (envios com horário programado)</h2>
+        <h2>Pontualidade <span className="sub" style=${{fontWeight:400}}>(desde ${fmtDia(DESDE)})</span></h2>
         <div className="big" style=${{color:pont.pct>=80?"var(--ok)":pont.pct>=50?"var(--warn)":"var(--err)"}}>${pont.n?pont.pct+"%":"—"}</div>
         <div className="sub">saíram até 1 min depois do horário (${pont.ok} de ${pont.n})</div>
         <div className="sub" style=${{marginTop:8}}>Atraso médio: <b>${pont.n?pont.media+" min":"—"}</b> · maior: <b>${pont.n?pont.max+" min":"—"}</b></div>
@@ -321,7 +322,7 @@ function App(){
         ${porCat.length===0?html`<div className="sub">Sem envios ainda.</div>`:porCat.map(([k,v])=>html`<${HBar} key=${k} label=${k} value=${v} max=${porCat[0][1]} color="var(--accent)"/>`)}
       </${motion.div}>
       <${motion.div} className="card" initial=${{opacity:0,y:16}} animate=${{opacity:1,y:0}} transition=${{delay:.4}}>
-        <h2>Motivos de pulos e falhas</h2>
+        <h2>Motivos de pulos e falhas <span className="sub" style=${{fontWeight:400}}>(desde ${fmtDia(DESDE)})</span></h2>
         ${problemas.length===0?html`<div className="sub">Nenhum problema registrado. 🎉</div>`:problemas.map(([k,v])=>html`<${HBar} key=${k} label=${k} value=${v} max=${problemas[0][1]} color="var(--err)"/>`)}
         <div className="sub" style=${{marginTop:8}}>Ticket médio enviado: <b>${ticket}</b></div>
       </${motion.div}>
