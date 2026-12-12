@@ -242,7 +242,7 @@ function App(){
   const precoNum = p=>{ const m=/R\$\s?([\d.]+(?:,\d{1,2})?)/.exec(str(p)); return m?parseFloat(m[1].replace(/\./g,"").replace(",",".")):null; };
   const vals = all.filter(r=>r.status==="enviado").map(r=>precoNum(r.preco)).filter(v=>v!=null);
   const ticket = vals.length ? "R$ "+(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(2).replace(".",",") : "—";
-  const porLoja = ["Shopee","Mercado Livre"].map(l=>{ const a=all.filter(r=>r.loja===l); const ar=a.filter(r=>str(r.data)>=DESDE); const env=cnt(a,"enviado"),pul=cnt(ar,"pulado"),fal=cnt(ar,"falha"),tes=cnt(a,"teste"); return {l,env,pul,fal,tes,tot:env+pul+fal+tes,real:cnt(ar,"enviado")+pul+fal,hoje:cnt(a.filter(r=>r.data===hoje),"enviado")}; });
+  const porLoja = ["Shopee","Mercado Livre"].map(l=>{ const a=all.filter(r=>r.loja===l); const ar=a.filter(r=>str(r.data)>=DESDE); const env=cnt(a,"enviado"),pul=cnt(ar,"pulado"),fal=cnt(ar,"falha"),tes=cnt(a,"teste"); return {l,env,pul,fal,tes,tot:env+pul+fal+tes,envR:cnt(ar,"enviado"),real:cnt(ar,"enviado")+pul+fal,hoje:cnt(a.filter(r=>r.data===hoje),"enviado")}; });
 
   const filtrados = all.filter(r=>
     (loja==="todas"||r.loja===loja) && (status==="todos"||r.status===status) && (!dia||r.data===dia) &&
@@ -353,7 +353,7 @@ function App(){
             <td style=${{color:"var(--err)"}}>${p.fal}</td>
             <td style=${{color:"var(--test)"}}>${p.tes}</td>
             <td><b>${p.tot}</b></td>
-            <td>${p.real?Math.round(p.env/p.real*100)+"%":"—"}</td>
+            <td>${p.real?Math.round(p.envR/p.real*100)+"%":"—"}</td>
             <td>${p.hoje}</td>
           </tr>`)}
         </tbody>
