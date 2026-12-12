@@ -271,10 +271,10 @@ function App(){
     </div>
 
     <${motion.div} className="card" style=${{marginBottom:16}} initial=${{opacity:0,y:16}} animate=${{opacity:1,y:0}} transition=${{delay:.2}}>
-      <h2>Ganhos dos afiliados <span className="sub" style=${{fontWeight:400}}> · desde 08/12, quando o automático começou · ${Math.floor((Date.parse(hoje+"T12:00:00Z")-Date.parse("2026-12-08T12:00:00Z"))/864e5)+1} dias no automático</span></h2>
-      ${ganhos.length===0 ? html`<div className="sub">Ainda sem números dos portais de afiliados.</div>` : html`<div style=${{overflowX:"auto"}}><table className="tbl"><thead><tr><th>Loja</th><th>Ganhos estimados</th><th>Cliques</th><th>Pedidos</th><th>Dias no automático</th><th>Média por dia</th><th>Período</th><th>Atualizado</th></tr></thead><tbody>
+      <h2>Ganhos das Lojas</h2>
+      ${ganhos.length===0 ? html`<div className="sub">Ainda sem números dos portais de afiliados.</div>` : html`<div style=${{overflowX:"auto"}}><table className="tbl" style=${{minWidth:0,width:"auto"}}><thead><tr><th>Loja</th><th>Ganhos<br/>estimados</th><th>Cliques</th><th>Pedidos</th><th>Dias no<br/>automático</th><th>Média<br/>por dia</th><th>Período</th><th>Atualizado</th></tr></thead><tbody>
         ${[...ganhos].sort((a,b)=>str(a.loja).localeCompare(str(b.loja))||(+a.ordem||0)-(+b.ordem||0)).map(g=>html`<tr key=${g.id}>
-          <td><span className="store" style=${{color:corLoja(g.loja)}}>${str(g.loja)}</span></td>
+          <td><span className="store" style=${{color:corLoja(g.loja)}}>${g.loja==="Mercado Livre"?"ML":g.loja==="Shopee"?"SEE":str(g.loja)}</span></td>
           <td style=${{color:"var(--ok)",fontWeight:700}}>${str(g.ganho)||"—"}</td>
           <td><b>${str(g.cliques)||"—"}</b></td>
           <td><b>${str(g.pedidos)||"—"}</b></td>
