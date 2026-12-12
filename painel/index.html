@@ -242,7 +242,7 @@ function App(){
   const precoNum = p=>{ const m=/R\$\s?([\d.]+(?:,\d{1,2})?)/.exec(str(p)); return m?parseFloat(m[1].replace(/\./g,"").replace(",",".")):null; };
   const vals = all.filter(r=>r.status==="enviado").map(r=>precoNum(r.preco)).filter(v=>v!=null);
   const ticket = vals.length ? "R$ "+(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(2).replace(".",",") : "—";
-  const porLoja = ["Shopee","Mercado Livre"].map(l=>{ const a=all.filter(r=>r.loja===l); const env=cnt(a,"enviado"),pul=cnt(a,"pulado"),fal=cnt(a,"falha"),tes=cnt(a,"teste"); return {l,env,pul,fal,tes,tot:a.length,real:env+pul+fal,hoje:cnt(a.filter(r=>r.data===hoje),"enviado")}; });
+  const porLoja = ["Shopee","Mercado Livre"].map(l=>{ const a=all.filter(r=>r.loja===l); const ar=a.filter(r=>str(r.data)>=DESDE); const env=cnt(a,"enviado"),pul=cnt(ar,"pulado"),fal=cnt(ar,"falha"),tes=cnt(a,"teste"); return {l,env,pul,fal,tes,tot:env+pul+fal+tes,real:cnt(ar,"enviado")+pul+fal,hoje:cnt(a.filter(r=>r.data===hoje),"enviado")}; });
 
   const filtrados = all.filter(r=>
     (loja==="todas"||r.loja===loja) && (status==="todos"||r.status===status) && (!dia||r.data===dia) &&
@@ -344,7 +344,7 @@ function App(){
       <h2>Por loja (todo o período)</h2>
       <div style=${{overflowX:"auto"}}>
       <table className="tbl">
-        <thead><tr><th>Loja</th><th>Enviadas</th><th>Puladas</th><th>Falhas</th><th>Testes</th><th>Total</th><th>Taxa de sucesso</th><th>Enviadas hoje</th></tr></thead>
+        <thead><tr><th>Loja</th><th>Enviadas</th><th>Puladas<br/><small style=${{fontWeight:400}}>desde ${fmtDia(DESDE)}</small></th><th>Falhas<br/><small style=${{fontWeight:400}}>desde ${fmtDia(DESDE)}</small></th><th>Testes</th><th>Total</th><th>Taxa de sucesso<br/><small style=${{fontWeight:400}}>desde ${fmtDia(DESDE)}</small></th><th>Enviadas hoje</th></tr></thead>
         <tbody>
           ${porLoja.map(p=>html`<tr key=${p.l}>
             <td><span className="store" style=${{color:corLoja(p.l)}}>${p.l}</span></td>
