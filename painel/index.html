@@ -1,25 +1,390 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Painel de ofertas</title><meta name="robots" content="noindex">
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#ee4d2d">
-<link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Painel">
-<style>body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#141312;color:#f1eee8;display:flex;min-height:100vh;align-items:center;justify-content:center}
-main{max-width:420px;padding:24px}h1{font-size:24px;margin:0 0 8px}a.b,button{display:block;width:100%;text-align:center;background:#ee4d2d;color:#fff;border:0;border-radius:12px;padding:14px;font:600 16px system-ui;text-decoration:none;margin:16px 0;cursor:pointer}
-button{background:#2d6cdf}ol{padding-left:20px;color:#a39d93}small{color:#a39d93}</style></head><body><main>
-<img src="icone-192.png" width="64" height="64" alt="" style="border-radius:14px">
-<h1>Painel de ofertas</h1>
-<a class="b" id="abrir" href="https://claude.ai/artifact/Qr5JSqDsbnEB24T532MZh6">Abrir painel</a>
-<button id="instalar" hidden>Instalar no celular</button>
-<div id="dicas"><b>Para instalar:</b><ol>
-<li><b>Android (Chrome):</b> menu ⋮ → <i>Instalar app</i> ou <i>Adicionar à tela inicial</i>.</li>
-<li><b>iPhone (Safari):</b> botão Compartilhar → <i>Adicionar à Tela de Início</i>.</li></ol></div>
-<small>O painel abre no Claude. Os dados continuam privados: só aparecem com a sua conta logada.</small>
-</main><script>
-const URL_P="https://claude.ai/artifact/Qr5JSqDsbnEB24T532MZh6";
+<!doctype html><html><head><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#ee4d2d"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Painel"><meta name="robots" content="noindex"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Painel de ofertas</title>
+<meta name="claude:search" content="Painel que acompanha os envios automáticos de ofertas da Shopee e do Mercado Livre em grupos do WhatsApp. Mostra a agenda do dia, os Reels do Instagram criados, pontualidade, categorias e falhas, com filtros e uma tabela de envios. Parecido com um painel de monitoramento de automação.">
+<style>
+:root{
+  --bg:#f6f5f2;--card:#ffffff;--ink:#1d1b18;--muted:#6b665e;--line:#e6e2da;
+  --accent:#ee4d2d;--ml:#2d6cdf;--ok:#1f8a4c;--warn:#b7791f;--err:#c53030;--test:#7a5af5;
+  --shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141312;--card:#1d1c1a;--ink:#f1eee8;--muted:#a39d93;--line:#2e2c29;
+  --accent:#ff6a45;--ml:#6b9cff;--ok:#4cc27e;--warn:#e0a640;--err:#f06363;--test:#a58bff;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
+}}
+:root[data-theme="dark"]{
+  --bg:#141312;--card:#1d1c1a;--ink:#f1eee8;--muted:#a39d93;--line:#2e2c29;
+  --accent:#ff6a45;--ml:#6b9cff;--ok:#4cc27e;--warn:#e0a640;--err:#f06363;--test:#a58bff;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1680px;margin:0 auto;padding:24px 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+h1{margin:0;font-size:26px;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px}
+.kpi .n{font-size:32px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .l{color:var(--muted);font-size:13px}
+.kpi .bar{height:4px;border-radius:4px;margin-top:10px;background:var(--line);overflow:hidden}
+.kpi .bar>div{height:100%}
+.grid2{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:16px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+h2{font-size:15px;margin:0 0 12px}
+.days{display:flex;gap:10px;align-items:flex-end;height:150px;overflow-x:auto;padding-bottom:4px}
+.day{flex:1 0 42px;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%}
+.stack{flex:1;width:28px;display:flex;flex-direction:column-reverse;border-radius:6px;overflow:hidden;background:var(--line)}
+.day small{color:var(--muted);font-size:11px;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:12px;color:var(--muted)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.stores .row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.stores .row:last-child{border:0}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=search],input[type=date]{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px;min-width:0}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:grid;grid-template-columns:88px 1fr auto;gap:12px;align-items:start;padding:12px 14px}
+@media (max-width:560px){.item{grid-template-columns:1fr}}
+.when{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
+.when b{display:block;color:var(--ink);font-size:16px}
+.when .prog{margin-top:4px;font-size:12px}
+.when .atr{font-size:12px;font-weight:600}
+.prod{font-weight:600;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--muted);margin-top:4px}
+.meta a{color:var(--ml);overflow-wrap:anywhere}
+.err{margin-top:6px;font-size:13px;color:var(--err);overflow-wrap:anywhere}
+.badge{font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.store{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.empty{text-align:center;color:var(--muted);padding:40px 16px}
+.agenda{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.slot{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
+.slot.next{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
+.slot .t{font-weight:700;font-variant-numeric:tabular-nums;display:flex;justify-content:space-between;align-items:center}
+.slot .c{font-size:12px;color:var(--muted);margin:2px 0 6px;min-height:16px}
+.slot .s{display:flex;justify-content:space-between;font-size:12px;gap:6px}
+.pill{font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+@media (max-width:860px){.cols3{grid-template-columns:1fr}}
+.hb{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0}
+.hb .lab{flex:0 0 120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.hb .tr{flex:1;height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.hb .tr>div{height:100%;border-radius:6px}
+.hb .v{flex:0 0 auto;font-variant-numeric:tabular-nums;min-width:28px;text-align:right}
+.big{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;min-width:560px}
+.tbl th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:12px 10px;border-bottom:1px solid var(--line)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl.envios{min-width:1250px;font-size:13px}
+.tbl.envios td{padding:10px;vertical-align:top;white-space:nowrap}
+.tbl.envios td.pcol{white-space:normal;min-width:220px;max-width:320px}
+.tbl.envios td.gcol{white-space:nowrap;min-width:190px}
+.glist{display:flex;flex-direction:column;gap:3px}.g{font-size:12px;line-height:1.3}.gok{color:var(--ink)}.gok span{color:var(--ink)}.gerr{color:var(--err);font-weight:600}.g small{display:block;font-weight:400;font-size:11px;color:var(--err)}
+.tbl.envios .err{font-size:12px;margin-top:2px}
+.tbl.envios td.prcol{white-space:normal;min-width:80px;max-width:130px}
+.tbl.envios .mcol{min-width:200px;max-width:320px;font-size:13px;overflow-wrap:anywhere;white-space:normal}
+.tbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px}
+</style>
+<div id="root"><div class="wrap"><p class="sub">Carregando painel…</p></div></div>
+<div id="trava" style="position:fixed;inset:0;z-index:99;background:#141312;color:#f1eee8;display:none;align-items:center;justify-content:center;font:16px system-ui">
+<form id="ftrava" style="max-width:320px;width:90%;text-align:center"><img src="icone-192.png" width="64" style="border-radius:14px"><h2>Painel de ofertas</h2>
+<input id="senha" type="password" placeholder="Senha" autocomplete="current-password" style="width:100%;padding:12px;border-radius:10px;border:1px solid #444;background:#1d1c1a;color:#fff;font:16px system-ui">
+<button style="width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:#ee4d2d;color:#fff;font:600 16px system-ui">Entrar</button><p id="msgtrava" style="color:#f06363"></p></form></div>
+<script>
+(function(){
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let dados=null; const subs=[]; let pronto; const dbp=new Promise(r=>pronto=r);
+async function chave(senha,salt){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(senha),"PBKDF2",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:200000,hash:"SHA-256"},k,{name:"AES-GCM",length:256},true,["decrypt"]);}
+async function baixar(){const r=await fetch("dados.json?t="+Date.now(),{cache:"no-store"});return r.json();}
+async function abrir(key,pac){const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(pac.iv)},key,b64(pac.ct));return JSON.parse(new TextDecoder().decode(pt));}
+function avisar(){subs.forEach(s=>{const L=(dados&&dados[s.c])||[];s.cb({forEach:f=>L.forEach(d=>f({id:d.id,data:()=>d.data}))});});}
+const db={collection:c=>({onSnapshot:(cb,err)=>{const s={c,cb};subs.push(s);if(dados)avisar();return ()=>{const i=subs.indexOf(s);if(i>=0)subs.splice(i,1);};}})};
+window.claude={use:()=>dbp};
+async function iniciar(key){const pac=await baixar();dados=await abrir(key,pac);pronto(db);avisar();
+ setInterval(async()=>{try{const p=await baixar();dados=await abrir(key,p);avisar();}catch(e){}},60000);
+ document.addEventListener("visibilitychange",async()=>{if(!document.hidden){try{dados=await abrir(key,await baixar());avisar();}catch(e){}}});}
+const trava=document.getElementById("trava");
+async function comSalva(){const s=localStorage.getItem("painel_k");if(!s)return false;
+ try{const key=await crypto.subtle.importKey("jwk",JSON.parse(s),{name:"AES-GCM"},true,["decrypt"]);await iniciar(key);return true;}catch(e){localStorage.removeItem("painel_k");return false;}}
+comSalva().then(ok=>{if(!ok)trava.style.display="flex";});
+document.getElementById("ftrava").onsubmit=async e=>{e.preventDefault();const m=document.getElementById("msgtrava");m.textContent="Abrindo…";
+ try{const pac=await baixar();const key=await chave(document.getElementById("senha").value,b64(pac.salt));dados=await abrir(key,pac);
+  localStorage.setItem("painel_k",JSON.stringify(await crypto.subtle.exportKey("jwk",key)));trava.style.display="none";await iniciar(key);}
+ catch(err){m.textContent="Senha incorreta.";}};
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
-const app=matchMedia("(display-mode: standalone)").matches||navigator.standalone||location.search.includes("app=1");
-if(app){document.getElementById("dicas").hidden=true; location.replace(URL_P);}
-let ev;addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;document.getElementById("instalar").hidden=false;});
-document.getElementById("instalar").onclick=()=>ev&&ev.prompt();
-</script></body></html>
+})();
+</script>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
+<script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
+<script>
+(function(){
+const {useState,useEffect,useMemo} = React;
+const html = htm.bind(React.createElement);
+const FM = window.Motion || {};
+// Fallback: se o Framer Motion não carregar, usa elementos comuns
+const strip = p => {const o={...p};["initial","animate","exit","transition","layout","whileHover","whileTap","variants"].forEach(k=>delete o[k]);return o;};
+const motion = FM.motion || new Proxy({}, {get:(_,tag)=>p=>React.createElement(tag,strip(p))});
+const AnimatePresence = FM.AnimatePresence || (p=>p.children);
+
+const ST = {
+  enviado:{label:"Enviado",c:"var(--ok)"},
+  pulado:{label:"Pulado",c:"var(--warn)"},
+  falha:{label:"Falha",c:"var(--err)"},
+  teste:{label:"Teste",c:"var(--test)"}
+};
+const hojeISO = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const fmtDia = s => { const p=(s||"").split("-"); return p.length===3 ? p[2]+"/"+p[1] : s||"—"; };
+const safeLink = u => typeof u==="string" && u.startsWith("https://") ? u : null;
+const str = v => v==null ? "" : String(v);
+const mins = s => { const m=/^(\d{1,2}):(\d{2})$/.exec(str(s)); return m ? (+m[1])*60+(+m[2]) : null; };
+const atraso = (p,h) => { const a=mins(p), b=mins(h); return a==null||b==null ? null : b-a; };
+
+const SLOTS=[["07:00","Café da manhã"],["08:00","Banheiro"],["09:00","Utilidades domésticas"],["12:00","Oferta relâmpago"],["13:00","Acessórios"],["14:00","Kits promocionais"],["18:00","Eletrodomésticos"],["19:00","Automotivo"],["20:00","Decoração"],["21:00","Melhor oferta do dia"]];
+const LOJAS=["Shopee","Mercado Livre"];
+const corLoja=l=>l==="Shopee"?"var(--accent)":"var(--ml)";
+const agoraSP=()=>{ const p=new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit",hour12:false,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()); const g=t=>(p.find(x=>x.type===t)||{}).value; return {iso:g("year")+"-"+g("month")+"-"+g("day"),min:(+g("hour"))*60+(+g("minute"))}; };
+function HBar({label,value,max,color}){ return html`<div className="hb"><span className="lab" title=${label}>${label}</span><span className="tr"><div style=${{width:(max?value/max*100:0)+"%",background:color}}></div></span><span className="v">${value}</span></div>`; }
+
+const APEL={"Compras/Dicas/Informações":"Compras/Dicas","🔰 GRUPÃO Condomínios":"GRUPÃO Condomínios","GRUPÃO Condomínios":"GRUPÃO Condomínios","GRUPO JARINU E REGIÃO":"Jarinu e Região","EDJ- COMÉRCIO JD CARLOS GOMES":"EDJ Comércio","COMPRA,VENDA,TROCA, DOAÇÃO":"Compra/Venda/Troca/Doação","Compra & Venda":"Compra & Venda","COMERCIO VILA RIO BRANCO OFICIAL":"Vila Rio Branco"};
+const apel = n => APEL[str(n).replace(/^\s+/,"")] || str(n).replace("Afiliados - ","");
+function Grupos({r}){
+  const L = Array.isArray(r.grupos_lista) ? r.grupos_lista : null;
+  if(!L){ const t=str(r.grupos); if(!t) return html`<span style=${{color:"var(--muted)"}}>—</span>`;
+    return html`<div className="glist">${t.replace("COMPRA,VENDA,TROCA, DOAÇÃO","§D§").split(",").map(g=>g.trim().replace("§D§","COMPRA,VENDA,TROCA, DOAÇÃO")).filter(Boolean).map((g,i)=>html`<div key=${i} className="g">${apel(g)}</div>`)}</div>`; }
+  if(!L.length) return html`<span style=${{color:"var(--muted)"}}>nenhum</span>`;
+  return html`<div className="glist">${L.map((g,i)=>{ const ok=g&&g.ok!==false; return html`<div key=${i} className=${"g "+(ok?"gok":"gerr")} title=${str(g&&g.nome)+(ok?"":" — "+str(g&&g.erro))}>
+    <span><b style=${{color:ok?"var(--ok)":"var(--err)"}}>${ok?"✓":"⚠"}</b> ${apel(g&&g.nome)}</span>${!ok&&g.erro?html`<small>${str(g.erro)}</small>`:null}</div>`; })}</div>`;
+}
+
+function Counter({value}){
+  const [n,setN]=useState(0);
+  useEffect(()=>{ let raf, t0; const from=0, to=value;
+    const step=t=>{ t0=t0||t; const k=Math.min(1,(t-t0)/600); setN(Math.round(from+(to-from)*(1-Math.pow(1-k,3)))); if(k<1) raf=requestAnimationFrame(step); };
+    raf=requestAnimationFrame(step); return ()=>cancelAnimationFrame(raf); },[value]);
+  return html`<span>${n}</span>`;
+}
+
+function Kpi({label,value,total,color,i}){
+  const pct = total ? Math.round(value/total*100) : 0;
+  return html`<${motion.div} className="card kpi" initial=${{opacity:0,y:16}} animate=${{opacity:1,y:0}} transition=${{delay:i*0.07}} whileHover=${{y:-3}}>
+    <div className="l">${label}</div>
+    <div className="n" style=${{color}}><${Counter} value=${value}/></div>
+    <div className="bar"><${motion.div} style=${{background:color}} initial=${{width:0}} animate=${{width:pct+"%"}} transition=${{duration:.8,delay:.2+i*0.07}}/></div>
+  </${motion.div}>`;
+}
+
+function App(){
+  const [rows,setRows]=useState(null);
+  const [erro,setErro]=useState("");
+  const [loja,setLoja]=useState("todas");
+  const [status,setStatus]=useState("todos");
+  const [dia,setDia]=useState("");
+  const [q,setQ]=useState("");
+  const [reels,setReels]=useState([]);
+  const [ganhos,setGanhos]=useState([]);
+
+  useEffect(()=>{ let unsub=null, unsubR=null, unsubG=null, alive=true;
+    claude.use("db").then(db=>{
+      if(!alive) return;
+      if(!db){ setErro("Entre na sua conta para ver os envios."); setRows([]); return; }
+      unsub = db.collection("envios").onSnapshot(snap=>{
+        const list=[]; snap.forEach(d=>list.push({id:d.id,...d.data()}));
+        list.sort((a,b)=>(str(b.data)+str(b.hora)).localeCompare(str(a.data)+str(a.hora)) || str(a.loja).localeCompare(str(b.loja)));
+        setRows(list);
+      }, e=>{ setErro("Não foi possível ler os envios."); setRows([]); });
+      unsubR = db.collection("reels").onSnapshot(snap=>{
+        const list=[]; snap.forEach(d=>list.push({id:d.id,...d.data()}));
+        list.sort((a,b)=>(str(b.data)+str(b.hora)).localeCompare(str(a.data)+str(a.hora)));
+        setReels(list);
+      }, ()=>{});
+      unsubG = db.collection("ganhos").onSnapshot(snap=>{ const list=[]; snap.forEach(d=>list.push({id:d.id,...d.data()})); setGanhos(list); }, ()=>{});
+    });
+    return ()=>{ alive=false; if(typeof unsubG==="function") unsubG(); if(typeof unsub==="function") unsub(); if(typeof unsubR==="function") unsubR(); };
+  },[]);
+
+  const all = rows||[];
+  const [tick,setTick]=useState(0);
+  useEffect(()=>{ const t=setInterval(()=>setTick(x=>x+1),30000); return ()=>clearInterval(t); },[]);
+  const sp = agoraSP(); const hoje = sp.iso;
+  const ultimoDia = all.length ? all[0].data : hoje;
+  const refDia = all.some(r=>r.data===hoje) ? hoje : ultimoDia;
+  const doDia = all.filter(r=>r.data===refDia);
+  const cnt = (arr,s)=>arr.filter(r=>r.status===s).length;
+
+  const porDia = useMemo(()=>{
+    const m={}; all.forEach(r=>{ const k=r.data||"?"; m[k]=m[k]||{data:k,enviado:0,pulado:0,falha:0,teste:0,total:0}; if(m[k][r.status]!=null) m[k][r.status]++; m[k].total++; });
+    return Object.values(m).sort((a,b)=>a.data.localeCompare(b.data)).slice(-14);
+  },[rows]);
+  const maxDia = Math.max(1,...porDia.map(d=>d.total));
+
+  const hojeRows = all.filter(r=>r.data===hoje);
+  const extras = [...new Set(hojeRows.map(r=>str(r.programado)).filter(h=>mins(h)!=null && !SLOTS.some(([x])=>x===h)))].map(h=>[h,(hojeRows.find(r=>r.programado===h)||{}).categoria||"horário antigo"]);
+  const diaSlots = [...SLOTS,...extras.map(([h,c])=>[h,str(c).split(" (")[0]+" (horário antigo)"])].sort((a,b)=>mins(a[0])-mins(b[0]));
+  const proximo = SLOTS.find(([h])=>mins(h)>=sp.min) || null;
+  const faltam = proximo ? mins(proximo[0])-sp.min : null;
+  const calcPont = arr=>{ const ds=arr.filter(r=>r.status==="enviado").map(r=>atraso(r.programado,r.hora)).filter(d=>d!=null).map(d=>Math.max(0,d));
+    const n=ds.length, ok=ds.filter(d=>d<=1).length; return {n,ok,pct:n?Math.round(ok/n*100):0,media:n?Math.round(ds.reduce((a,b)=>a+b,0)/n*10)/10:0,max:n?Math.max(...ds):0}; };
+  const pont = calcPont(all), pontHoje = calcPont(hojeRows);
+  const contar = (arr,fn)=>{ const m={}; arr.forEach(r=>{ const k=fn(r); if(k) m[k]=(m[k]||0)+1; }); return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,6); };
+  const porCat = contar(all.filter(r=>r.status==="enviado"), r=>str(r.categoria).split(" (")[0]);
+  const motivo = e=>{ e=str(e).toLowerCase(); if(/captcha|verifica/.test(e)) return "Verificação (captcha)"; if(/pausad/.test(e)) return "Automação pausada"; if(/pre[çc]o/.test(e)) return "Preço mudou"; if(/esgot/.test(e)) return "Esgotado"; if(/whatsapp|janela|permiss|acesso/.test(e)) return "WhatsApp / permissão"; return e?"Outro":"Sem motivo"; };
+  const problemas = contar(all.filter(r=>r.status==="pulado"||r.status==="falha"), r=>motivo(r.erro));
+  const precoNum = p=>{ const m=/R\$\s?([\d.]+(?:,\d{1,2})?)/.exec(str(p)); return m?parseFloat(m[1].replace(/\./g,"").replace(",",".")):null; };
+  const vals = all.filter(r=>r.status==="enviado").map(r=>precoNum(r.preco)).filter(v=>v!=null);
+  const ticket = vals.length ? "R$ "+(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(2).replace(".",",") : "—";
+  const porLoja = ["Shopee","Mercado Livre"].map(l=>{ const a=all.filter(r=>r.loja===l); const env=cnt(a,"enviado"),pul=cnt(a,"pulado"),fal=cnt(a,"falha"),tes=cnt(a,"teste"); return {l,env,pul,fal,tes,tot:a.length,real:env+pul+fal,hoje:cnt(a.filter(r=>r.data===hoje),"enviado")}; });
+
+  const filtrados = all.filter(r=>
+    (loja==="todas"||r.loja===loja) && (status==="todos"||r.status===status) && (!dia||r.data===dia) &&
+    (!q || [r.produto,r.categoria,r.erro,r.grupos,(r.grupos_lista||[]).map(g=>g&&g.nome).join(" ")].some(v=>str(v).toLowerCase().includes(q.toLowerCase())))
+  );
+
+  const tema = ()=>{ const r=document.documentElement; const dark = r.dataset.theme ? r.dataset.theme==="dark" : matchMedia("(prefers-color-scheme: dark)").matches; r.dataset.theme = dark?"light":"dark"; };
+
+  return html`<div className="wrap">
+    <header>
+      <${motion.div} initial=${{opacity:0,x:-12}} animate=${{opacity:1,x:0}}>
+        <h1>Painel de ofertas</h1>
+        <div className="sub">Envios da Shopee e do Mercado Livre nos grupos do WhatsApp · atualiza sozinho</div>
+      </${motion.div}>
+      <button className="tbtn" onClick=${tema}>Claro / escuro</button>
+    </header>
+
+    ${erro && html`<div className="card err" style=${{marginBottom:16}}>${erro}</div>`}
+
+    <div className="sub" style=${{margin:"0 0 8px"}}>${refDia===hoje ? "Hoje" : "Último dia com registros"} (${fmtDia(refDia)})</div>
+    <div className="kpis">
+      <${Kpi} i=${0} label="Enviadas" value=${cnt(doDia,"enviado")} total=${doDia.length} color="var(--ok)"/>
+      <${Kpi} i=${1} label="Puladas" value=${cnt(doDia,"pulado")} total=${doDia.length} color="var(--warn)"/>
+      <${Kpi} i=${2} label="Falhas" value=${cnt(doDia,"falha")} total=${doDia.length} color="var(--err)"/>
+      <${Kpi} i=${3} label="Total do dia" value=${doDia.length} total=${SLOTS.length*2} color="var(--accent)"/>
+    </div>
+
+    <${motion.div} className="card" style=${{marginBottom:16}} initial=${{opacity:0,y:16}} animate=${{opacity:1,y:0}} transition=${{delay:.2}}>
+      <h2>Ganhos dos afiliados</h2>
+      ${ganhos.length===0 ? html`<div className="sub">Ainda sem números dos portais de afiliados.</div>` : html`<div style=${{overflowX:"auto"}}><table className="tbl"><thead><tr><th>Loja</th><th>Período</th><th>Cliques</th><th>Pedidos</th><th>Ganho / comissão estimada</th><th>Atualizado</th></tr></thead><tbody>
+        ${[...ganhos].sort((a,b)=>str(a.loja).localeCompare(str(b.loja))||(+a.ordem||0)-(+b.ordem||0)).map(g=>html`<tr key=${g.id}>
+          <td><span className="store" style=${{color:corLoja(g.loja)}}>${str(g.loja)}</span></td>
+          <td>${str(g.periodo)||"—"}</td>
+          <td><b>${str(g.cliques)||"—"}</b></td>
+          <td><b>${str(g.pedidos)||"—"}</b></td>
+          <td style=${{color:"var(--ok)",fontWeight:700}}>${str(g.ganho)||"—"}</td>
+          <td style=${{color:"var(--muted)"}}>${str(g.atualizado)||"—"}</td>
+        </tr>`)}
+      </tbody></table></div>`}
+    </${motion.div}>
+
+    <${motion.div} className="card" style=${{marginBottom:16}} initial=${{opacity:0,y:16}} animate=${{opacity:1,y:0}} transition=${{delay:.25}}>
+      <h2>Agenda de hoje (${fmtDia(hoje)}) ${proximo ? html`<span className="sub" style=${{fontWeight:400}}> · próximo envio às ${proximo[0]}${faltam!=null?" (em "+faltam+" min)":""}</span>` : html`<span className="sub" style=${{fontWeight:400}}> · envios de hoje encerrados</span>`}</h2>
+      <div className="agenda">
+        ${diaSlots.map(([h,cat])=>{ const passou=mins(h)<sp.min; return html`<div key=${h} className=${"slot"+(proximo&&proximo[0]===h?" next":"")}>
+          <div className="t"><span>${h}</span>${proximo&&proximo[0]===h?html`<span className="pill" style=${{color:"var(--accent)",background:"color-mix(in srgb, var(--accent) 14%, transparent)"}}>próximo</span>`:null}</div>
+          <div className="c">${cat}</div>
+          ${LOJAS.map(l=>{ const r=hojeRows.find(x=>x.loja===l&&x.programado===h); let lab,c;
+            if(r){ const st=ST[r.status]||{label:str(r.status),c:"var(--muted)"}; lab=st.label+(r.hora?" "+str(r.hora):""); c=st.c; }
+            else if(passou){ lab="sem registro"; c="var(--muted)"; } else { lab="aguardando"; c="var(--muted)"; }
+            return html`<div className="s" key=${l} title=${r?str(r.produto):""}><span className="store" style=${{color:corLoja(l)}}>${l==="Shopee"?"Shopee":"ML"}</span><span className="pill" style=${{color:c,background:"color-mix(in srgb, "+c+" 14%, transparent)"}}>${lab}</span></div>`; })}
+        </div>`; })}
+      </div>
+    </${motion.div}>
+
+    <${motion.div} className="card" style=${{marginBottom:16}} initial=${{opacity:0,y:16}} animate=${{opacity:1,y:0}} transition=${{delay:.28}}>
+      <h2>Reels do Instagram</h2>
+      <div style=${{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(300px,1fr))",gap:8,marginBottom:12}}>
+        ${LOJAS.map(l=>{ const r=reels.find(x=>x.data===hoje&&x.loja===l&&x.status==="postado")||reels.find(x=>x.data===hoje&&x.loja===l); const RS={postado:["Criado","var(--ok)"],falha:["Falha","var(--err)"],pulado:["Pulado","var(--warn)"]}; const s=r?(RS[r.status]||[str(r.status),"var(--muted)"]):(sp.min>=20*60+45?["sem Reel","var(--muted)"]:["aguardando 20h30","var(--muted)"]);
+          return html`<div key=${l} className="slot" style=${{minWidth:0}}><div className="t" style=${{flexWrap:"wrap",gap:6}}><span className="store" style=${{color:corLoja(l)}}>${l}</span><span className="pill" style=${{color:s[1],background:"color-mix(in srgb, "+s[1]+" 14%, transparent)"}}>${s[0]}${r&&r.data?" "+fmtDia(r.data):""}${r&&r.hora?" "+str(r.hora):""}</span></div><div className="c" style=${{marginTop:6,color:"var(--ink)",fontWeight:600}}>${r?str(r.produto):"—"}</div><div className="sub" style=${{fontSize:12}}>${r?str(r.preco):""}${r&&r.motivo?" · "+str(r.motivo):""}</div></div>`; })}
+      </div>
+      ${reels.length>0 && html`<details><summary style=${{cursor:"pointer",fontSize:13,fontWeight:600,color:"var(--muted)",padding:"4px 0"}}>Ver Reels postados (${reels.length})</summary><div style=${{overflowX:"auto",marginTop:8}}><table className="tbl"><thead><tr><th>Data</th><th>Hora</th><th>Loja</th><th>Produto</th><th>Preço</th><th>Status</th><th>Vídeo</th><th>Motivo</th></tr></thead><tbody>
+        ${reels.slice(0,30).map(r=>{ const ok=r.status==="postado"; const c=ok?"var(--ok)":r.status==="falha"?"var(--err)":"var(--warn)"; const v=safeLink(r.video); return html`<tr key=${r.id}><td>${fmtDia(r.data)}</td><td>${str(r.hora)||"—"}</td><td><span className="store" style=${{color:corLoja(r.loja)}}>${r.loja==="Mercado Livre"?"ML":str(r.loja)}</span></td><td style=${{whiteSpace:"normal",fontWeight:600}}>${str(r.produto)||"—"}</td><td>${str(r.preco)||"—"}</td><td><span className="badge" style=${{color:c,background:"color-mix(in srgb, "+c+" 14%, transparent)"}}>${ok?"Criado":str(r.status)}</span></td><td>${v?html`<a href=${v} target="_blank" rel="noopener noreferrer" style=${{color:"var(--ml)"}}>ver</a>`:"—"}</td><td style=${{color:"var(--muted)",whiteSpace:"normal"}}>${str(r.motivo)||"—"}</td></tr>`; })}
+      </tbody></table></div></details>`}
+    </${motion.div}>
+
+    <div className="cols3">
+      <${motion.div} className="card" initial=${{opacity:0,y:16}} animate=${{opacity:1,y:0}} transition=${{delay:.3}}>
+        <h2>Pontualidade (envios com horário programado)</h2>
+        <div className="big" style=${{color:pont.pct>=80?"var(--ok)":pont.pct>=50?"var(--warn)":"var(--err)"}}>${pont.n?pont.pct+"%":"—"}</div>
+        <div className="sub">saíram até 1 min depois do horário (${pont.ok} de ${pont.n})</div>
+        <div className="sub" style=${{marginTop:8}}>Atraso médio: <b>${pont.n?pont.media+" min":"—"}</b> · maior: <b>${pont.n?pont.max+" min":"—"}</b></div>
+        <div className="sub">Hoje: ${pontHoje.n?pontHoje.pct+"% no horário, média "+pontHoje.media+" min":"sem envios"}</div>
+      </${motion.div}>
+      <${motion.div} className="card" initial=${{opacity:0,y:16}} animate=${{opacity:1,y:0}} transition=${{delay:.35}}>
+        <h2>Categorias mais enviadas</h2>
+        ${porCat.length===0?html`<div className="sub">Sem envios ainda.</div>`:porCat.map(([k,v])=>html`<${HBar} key=${k} label=${k} value=${v} max=${porCat[0][1]} color="var(--accent)"/>`)}
+      </${motion.div}>
+      <${motion.div} className="card" initial=${{opacity:0,y:16}} animate=${{opacity:1,y:0}} transition=${{delay:.4}}>
+        <h2>Motivos de pulos e falhas</h2>
+        ${problemas.length===0?html`<div className="sub">Nenhum problema registrado. 🎉</div>`:problemas.map(([k,v])=>html`<${HBar} key=${k} label=${k} value=${v} max=${problemas[0][1]} color="var(--err)"/>`)}
+        <div className="sub" style=${{marginTop:8}}>Ticket médio enviado: <b>${ticket}</b></div>
+      </${motion.div}>
+    </div>
+
+    <${motion.div} className="card" style=${{marginBottom:16}} initial=${{opacity:0,y:16}} animate=${{opacity:1,y:0}} transition=${{delay:.45}}>
+      <h2>Por loja (todo o período)</h2>
+      <div style=${{overflowX:"auto"}}>
+      <table className="tbl">
+        <thead><tr><th>Loja</th><th>Enviadas</th><th>Puladas</th><th>Falhas</th><th>Testes</th><th>Total</th><th>Taxa de sucesso</th><th>Enviadas hoje</th></tr></thead>
+        <tbody>
+          ${porLoja.map(p=>html`<tr key=${p.l}>
+            <td><span className="store" style=${{color:corLoja(p.l)}}>${p.l}</span></td>
+            <td style=${{color:"var(--ok)",fontWeight:700}}>${p.env}</td>
+            <td style=${{color:"var(--warn)"}}>${p.pul}</td>
+            <td style=${{color:"var(--err)"}}>${p.fal}</td>
+            <td style=${{color:"var(--test)"}}>${p.tes}</td>
+            <td><b>${p.tot}</b></td>
+            <td>${p.real?Math.round(p.env/p.real*100)+"%":"—"}</td>
+            <td>${p.hoje}</td>
+          </tr>`)}
+        </tbody>
+      </table>
+      </div>
+    </${motion.div}>
+
+    <div className="filters">
+      ${["todas","Shopee","Mercado Livre"].map(l=>html`<${motion.button} key=${l} whileTap=${{scale:.94}} className=${"chip"+(loja===l?" on":"")} onClick=${()=>setLoja(l)}>${l==="todas"?"Todas as lojas":l}</${motion.button}>`)}
+      ${["todos","enviado","pulado","falha","teste"].map(s=>html`<${motion.button} key=${s} whileTap=${{scale:.94}} className=${"chip"+(status===s?" on":"")} onClick=${()=>setStatus(s)}>${s==="todos"?"Todos":ST[s].label}</${motion.button}>`)}
+      <input type="date" value=${dia} onChange=${e=>setDia(e.target.value)} aria-label="Filtrar por dia"/>
+      <input type="search" placeholder="Buscar produto, categoria, erro…" value=${q} onChange=${e=>setQ(e.target.value)}/>
+    </div>
+
+    ${rows===null && html`<div className="card empty">Carregando envios…</div>`}
+    ${rows!==null && filtrados.length===0 && html`<div className="card empty">Nenhum envio com esses filtros.</div>`}
+    ${filtrados.length>0 && html`<div className="card" style=${{padding:0,overflowX:"auto"}}>
+      <table className="tbl envios">
+        <thead><tr><th>Data</th><th>Programado</th><th>Enviado</th><th>Atraso</th><th>Loja</th><th>Categoria</th><th>Produto</th><th>Preço</th><th>Era</th><th>Nota</th><th>Vendidos</th><th>Comissão</th><th>Grupos</th><th>Link</th><th>Status</th><th>Motivo</th></tr></thead>
+        <tbody>
+        ${filtrados.map(r=>{ const st=ST[r.status]||{label:str(r.status)||"—",c:"var(--muted)"}; const link=safeLink(r.link); const d=atraso(r.programado,r.hora);
+          return html`<tr key=${r.id}>
+            <td>${fmtDia(r.data)}</td>
+            <td>${str(r.programado)||"—"}</td>
+            <td><b>${str(r.hora)||"—"}</b></td>
+            <td style=${{color:d==null?"var(--muted)":d<=1?"var(--ok)":d<=8?"var(--warn)":"var(--err)",fontWeight:600}}>${d==null?"—":d<=0?"no horário":"+"+d+" min"}</td>
+            <td><span className="store" style=${{color:corLoja(r.loja)}}>${r.loja==="Mercado Livre"?"ML":str(r.loja)}</span></td>
+            <td>${str(r.categoria).split(" (")[0]||"—"}</td>
+            <td className="pcol"><div className="prod">${str(r.produto)||"—"}</div></td>
+            <td className="prcol" style=${{fontWeight:600}}>${str(r.preco)||"—"}</td>
+            <td style=${{color:"var(--muted)"}}>${str(r.era)||"—"}</td>
+            <td>${r.nota?"⭐ "+str(r.nota):"—"}</td>
+            <td>${str(r.vendidos)||"—"}</td>
+            <td>${str(r.comissao)||"—"}</td>
+            <td className="gcol"><${Grupos} r=${r}/></td>
+            <td>${link?html`<a href=${link} target="_blank" rel="noopener noreferrer" style=${{color:"var(--ml)"}}>abrir</a>`:"—"}</td>
+            <td><span className="badge" style=${{color:st.c,background:"color-mix(in srgb, "+st.c+" 14%, transparent)"}}>${st.label}</span></td>
+            <td className="mcol" style=${{color:r.status==="falha"||r.status==="pulado"?"var(--err)":d!=null&&d>1?"var(--warn)":"var(--muted)"}}>${str(r.motivo||r.erro)||"—"}</td>
+          </tr>`; })}
+        </tbody>
+      </table>
+    </div>`}
+  </div>`;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(html`<${App}/>`);
+})();
+</script>
+
+</body></html>
