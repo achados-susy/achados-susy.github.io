@@ -190,8 +190,9 @@ function App(){
   const [reels,setReels]=useState([]);
   const [ganhos,setGanhos]=useState([]);
   const [wpp,setWpp]=useState([]);
+  const [toks,setToks]=useState([]);
 
-  useEffect(()=>{ let unsub=null, unsubR=null, unsubG=null, unsubW=null, alive=true;
+  useEffect(()=>{ let unsub=null, unsubR=null, unsubG=null, unsubW=null, unsubT=null, alive=true;
     claude.use("db").then(db=>{
       if(!alive) return;
       if(!db){ setErro("Entre na sua conta para ver os envios."); setRows([]); return; }
@@ -206,9 +207,10 @@ function App(){
         setReels(list);
       }, ()=>{});
       unsubW = db.collection("whatsapp").onSnapshot(snap=>{ const list=[]; snap.forEach(d=>list.push({id:d.id,...d.data()})); list.sort((a,b)=>(+a.ordem||0)-(+b.ordem||0)); setWpp(list); }, ()=>{});
+      unsubT = db.collection("tokens").onSnapshot(snap=>{ const list=[]; snap.forEach(d=>list.push({id:d.id,...d.data()})); list.sort((a,b)=>(str(b.data)+str(b.hora)).localeCompare(str(a.data)+str(a.hora))); setToks(list); }, ()=>{});
       unsubG = db.collection("ganhos").onSnapshot(snap=>{ const list=[]; snap.forEach(d=>list.push({id:d.id,...d.data()})); setGanhos(list); }, ()=>{});
     });
-    return ()=>{ alive=false; if(typeof unsubG==="function") unsubG(); if(typeof unsubW==="function") unsubW(); if(typeof unsub==="function") unsub(); if(typeof unsubR==="function") unsubR(); };
+    return ()=>{ alive=false; if(typeof unsubT==="function") unsubT(); if(typeof unsubG==="function") unsubG(); if(typeof unsubW==="function") unsubW(); if(typeof unsub==="function") unsub(); if(typeof unsubR==="function") unsubR(); };
   },[]);
 
   const all = rows||[];
@@ -319,6 +321,26 @@ function App(){
       ${reels.length>0 && html`<details><summary style=${{cursor:"pointer",fontSize:13,fontWeight:600,color:"var(--muted)",padding:"4px 0"}}>Ver Reels postados (${reels.length})</summary><div style=${{overflowX:"auto",marginTop:8}}><table className="tbl"><thead><tr><th>Data</th><th>Hora</th><th>Loja</th><th>Produto</th><th>Preço</th><th>Status</th><th>Vídeo</th><th>Motivo</th></tr></thead><tbody>
         ${reels.slice(0,30).map(r=>{ const ok=r.status==="postado"; const c=ok?"var(--ok)":r.status==="falha"?"var(--err)":"var(--warn)"; const v=safeLink(r.video); return html`<tr key=${r.id}><td>${fmtDia(r.data)}</td><td>${str(r.hora)||"—"}</td><td><span className="store" style=${{color:corLoja(r.loja)}}>${r.loja==="Mercado Livre"?"ML":str(r.loja)}</span></td><td style=${{whiteSpace:"normal",fontWeight:600}}>${str(r.produto)||"—"}</td><td>${str(r.preco)||"—"}</td><td><span className="badge" style=${{color:c,background:"color-mix(in srgb, "+c+" 14%, transparent)"}}>${ok?"Criado":str(r.status)}</span></td><td>${v?html`<a href=${v} target="_blank" rel="noopener noreferrer" style=${{color:"var(--ml)"}}>ver</a>`:"—"}</td><td style=${{color:"var(--muted)",whiteSpace:"normal"}}>${str(r.motivo)||"—"}</td></tr>`; })}
       </tbody></table></div></details>`}
+    </${motion.div}>
+
+    <${motion.div} className="card" style=${{marginBottom:16}} initial=${{opacity:0,y:16}} animate=${{opacity:1,y:0}} transition=${{delay:.29}}>
+      ${(()=>{ const fmtT=n=>{ n=+n||0; return n>=1e6?(n/1e6).toFixed(1).replace(".",",")+" mi":n>=1e3?Math.round(n/1e3)+" mil":String(n); }; const usd=n=>"US$ "+(+n||0).toFixed(2).replace(".",",");
+        const ontem=(()=>{ const d=new Date(hoje+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()-1); return d.toISOString().slice(0,10); })();
+        const dias={}; toks.forEach(t=>{ const k=str(t.data); dias[k]=dias[k]||{data:k,n:0,tokens:0,custo:0}; dias[k].n++; dias[k].tokens+=(+t.tokens||0); dias[k].custo+=(+t.custo_usd||0); });
+        const lista=Object.values(dias).sort((a,b)=>b.data.localeCompare(a.data)).slice(0,7);
+        const H=dias[hoje]||{n:0,tokens:0,custo:0}, O=dias[ontem]||{n:0,tokens:0,custo:0};
+        const ult=toks[0]; const doHoje=toks.filter(t=>t.data===hoje);
+        return html`<h2>Tokens usados ${ult?html`<span className="sub" style=${{fontWeight:400}}> · última execução ${fmtDia(ult.data)} ${str(ult.hora)} (${str(ult.rotina)})</span>`:null}</h2>
+      ${toks.length===0 ? html`<div className="sub">Ainda sem medição de tokens.</div>` : html`
+      <div style=${{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))",gap:8,marginBottom:12}}>
+        ${[["Hoje",H],["Ontem",O]].map(([l,d])=>html`<div key=${l} className="slot" style=${{minWidth:0}}><div className="t"><span>${l}</span><span className="pill" style=${{color:"var(--muted)",background:"color-mix(in srgb, var(--muted) 14%, transparent)"}}>${d.n} execuções</span></div><div style=${{fontSize:24,fontWeight:700,marginTop:6,fontVariantNumeric:"tabular-nums"}}>${fmtT(d.tokens)}</div><div className="sub" style=${{fontSize:12}}>tokens · ${usd(d.custo)} se fosse pela API</div></div>`)}
+      </div>
+      <div style=${{overflowX:"auto"}}><table className="tbl" style=${{minWidth:0,width:"auto"}}><thead><tr><th>Dia</th><th>Execuções</th><th>Tokens</th><th>Média por execução</th><th>Valor na API</th></tr></thead><tbody>
+        ${lista.map(d=>html`<tr key=${d.data}><td>${fmtDia(d.data)}</td><td>${d.n}</td><td><b>${fmtT(d.tokens)}</b></td><td>${fmtT(d.n?d.tokens/d.n:0)}</td><td style=${{color:"var(--muted)"}}>${usd(d.custo)}</td></tr>`)}
+      </tbody></table></div>
+      ${doHoje.length>0 && html`<details style=${{marginTop:8}}><summary style=${{cursor:"pointer",fontSize:13,fontWeight:600,color:"var(--muted)",padding:"4px 0"}}>Ver execuções de hoje (${doHoje.length})</summary><div style=${{overflowX:"auto",marginTop:8}}><table className="tbl" style=${{minWidth:0}}><thead><tr><th>Hora</th><th>Rotina</th><th>Tokens</th><th>Entrada</th><th>Cache lido</th><th>Cache gravado</th><th>Saída</th><th>Valor na API</th></tr></thead><tbody>
+        ${doHoje.map(t=>html`<tr key=${t.id}><td>${str(t.hora)}</td><td style=${{whiteSpace:"normal",fontWeight:600}}>${str(t.rotina)}</td><td><b>${fmtT(t.tokens)}</b></td><td>${fmtT(t.entrada)}</td><td>${fmtT(t.cache_leitura)}</td><td>${fmtT(t.cache_escrita)}</td><td>${fmtT(t.saida)}</td><td style=${{color:"var(--muted)"}}>${usd(t.custo_usd)}</td></tr>`)}
+      </tbody></table></div></details>`}`}`; })()}
     </${motion.div}>
 
     <div className="cols3">
