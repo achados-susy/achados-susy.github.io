@@ -191,6 +191,7 @@ function App(){
   const [ganhos,setGanhos]=useState([]);
   const [wpp,setWpp]=useState([]);
   const [toks,setToks]=useState([]);
+  const [tokDet,setTokDet]=useState([]);
 
   useEffect(()=>{ let unsub=null, unsubR=null, unsubG=null, unsubW=null, unsubT=null, alive=true;
     claude.use("db").then(db=>{
@@ -207,7 +208,7 @@ function App(){
         setReels(list);
       }, ()=>{});
       unsubW = db.collection("whatsapp").onSnapshot(snap=>{ const list=[]; snap.forEach(d=>list.push({id:d.id,...d.data()})); list.sort((a,b)=>(+a.ordem||0)-(+b.ordem||0)); setWpp(list); }, ()=>{});
-      unsubT = db.collection("tokens").onSnapshot(snap=>{ const list=[]; snap.forEach(d=>list.push({id:d.id,...d.data()})); list.sort((a,b)=>(str(b.data)+str(b.hora)).localeCompare(str(a.data)+str(a.hora))); setToks(list); }, ()=>{});
+      unsubT = db.collection("tokens").onSnapshot(snap=>{ const list=[]; const det=[]; snap.forEach(d=>{ const x={id:d.id,...d.data()}; (x.tipo==="detalhe"?det:list).push(x); }); det.sort((a,b)=>(+a.ordem||0)-(+b.ordem||0)); setTokDet(det); list.sort((a,b)=>(str(b.data)+str(b.hora)).localeCompare(str(a.data)+str(a.hora))); setToks(list); }, ()=>{});
       unsubG = db.collection("ganhos").onSnapshot(snap=>{ const list=[]; snap.forEach(d=>list.push({id:d.id,...d.data()})); setGanhos(list); }, ()=>{});
     });
     return ()=>{ alive=false; if(typeof unsubT==="function") unsubT(); if(typeof unsubG==="function") unsubG(); if(typeof unsubW==="function") unsubW(); if(typeof unsub==="function") unsub(); if(typeof unsubR==="function") unsubR(); };
@@ -290,6 +291,44 @@ function App(){
       </tbody></table></div>`}
     </${motion.div}>
 
+    <${motion.div} className="card" style=${{marginBottom:16}} initial=${{opacity:0,y:16}} animate=${{opacity:1,y:0}} transition=${{delay:.29}}>
+      ${(()=>{ const fmtT=n=>{ n=+n||0; return n>=1e6?(n/1e6).toFixed(1).replace(".",",")+" mi":n>=1e3?Math.round(n/1e3)+" mil":String(n); }; const usd=n=>"US$ "+(+n||0).toFixed(2).replace(".",",");
+        const ontem=(()=>{ const d=new Date(hoje+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()-1); return d.toISOString().slice(0,10); })();
+        const dias={}; toks.forEach(t=>{ const k=str(t.data); dias[k]=dias[k]||{data:k,n:0,tokens:0,custo:0}; dias[k].n++; dias[k].tokens+=(+t.tokens||0); dias[k].custo+=(+t.custo_usd||0); });
+        const lista=Object.values(dias).sort((a,b)=>b.data.localeCompare(a.data)).slice(0,7);
+        const H=dias[hoje]||{n:0,tokens:0,custo:0}, O=dias[ontem]||{n:0,tokens:0,custo:0};
+        const ult=toks[0]; const doHoje=toks.filter(t=>t.data===hoje);
+        const tipo=r=>{ r=str(r); return r.startsWith("Envio")?"Envios":r.startsWith("Fila")?"Preparar filas":r.startsWith("Reels")?"Reels":"Outros"; };
+        const porTipo=d=>{ const m={}; toks.filter(t=>t.data===d).forEach(t=>{ const k=tipo(t.rotina); m[k]=m[k]||{n:0,tokens:0}; m[k].n++; m[k].tokens+=(+t.tokens||0); }); return m; };
+        const PH=porTipo(hoje), PO=porTipo(ontem); const TIPOS=["Envios","Preparar filas","Reels","Outros"].filter(k=>PH[k]||PO[k]);
+        return html`<h2>Tokens usados ${ult?html`<span className="sub" style=${{fontWeight:400}}> · última execução ${fmtDia(ult.data)} ${str(ult.hora)} (${str(ult.rotina)})</span>`:null}</h2>
+      ${toks.length===0 ? html`<div className="sub">Ainda sem medição de tokens.</div>` : html`
+      <div style=${{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))",gap:8,marginBottom:12}}>
+        ${[["Hoje",H],["Ontem",O]].map(([l,d])=>html`<div key=${l} className="slot" style=${{minWidth:0}}><div className="t"><span>${l}</span><span className="pill" style=${{color:"var(--muted)",background:"color-mix(in srgb, var(--muted) 14%, transparent)"}}>${d.n} execuções</span></div><div style=${{fontSize:24,fontWeight:700,marginTop:6,fontVariantNumeric:"tabular-nums"}}>${fmtT(d.tokens)}</div><div className="sub" style=${{fontSize:12}}>tokens · ${usd(d.custo)} se fosse pela API</div></div>`)}
+      </div>
+      <div style=${{overflowX:"auto"}}><table className="tbl" style=${{minWidth:0,width:"auto"}}><thead><tr><th>Dia</th><th>Execuções</th><th>Tokens</th><th>Média por execução</th><th>Valor na API</th></tr></thead><tbody>
+        ${lista.map(d=>html`<tr key=${d.data}><td>${fmtDia(d.data)}</td><td>${d.n}</td><td><b>${fmtT(d.tokens)}</b></td><td>${fmtT(d.n?d.tokens/d.n:0)}</td><td style=${{color:"var(--muted)"}}>${usd(d.custo)}</td></tr>`)}
+      </tbody></table></div>
+      ${TIPOS.length>0 && html`<div style=${{overflowX:"auto",marginTop:12}}><table className="tbl" style=${{minWidth:0,width:"auto"}}><thead><tr><th>Por tipo de tarefa</th><th>Hoje</th><th>Ontem</th></tr></thead><tbody>
+        ${TIPOS.map(k=>html`<tr key=${k}><td>${k}</td><td><b>${PH[k]?fmtT(PH[k].tokens):"—"}</b>${PH[k]?html` <span className="sub">(${PH[k].n}x)</span>`:null}</td><td><b>${PO[k]?fmtT(PO[k].tokens):"—"}</b>${PO[k]?html` <span className="sub">(${PO[k].n}x)</span>`:null}</td></tr>`)}
+      </tbody></table></div>`}
+      ${tokDet.length>0 && html`<details style=${{marginTop:8}}><summary style=${{cursor:"pointer",fontSize:13,fontWeight:600,color:"var(--muted)",padding:"4px 0"}}>Onde os tokens vão em cada tarefa (amostra)</summary>
+        <div style=${{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(320px,1fr))",gap:12,marginTop:8}}>
+        ${tokDet.map(d=>html`<div key=${d.id} className="slot" style=${{minWidth:0}}>
+          <div className="t" style=${{flexWrap:"wrap",gap:6}}><span>${str(d.rotina)}</span><span className="pill" style=${{color:"var(--accent)",background:"color-mix(in srgb, var(--accent) 14%, transparent)"}}>Chrome ${str(d.chrome_pct)}%</span></div>
+          <div className="sub" style=${{fontSize:12,margin:"2px 0 8px"}}>${str(d.amostra)}</div>
+          ${(Array.isArray(d.itens)?d.itens:[]).map((it,i)=>html`<div key=${i} style=${{margin:"0 0 6px"}}>
+            <div style=${{display:"flex",justifyContent:"space-between",gap:8,fontSize:13}}><span style=${{minWidth:0}}>${str(it.nome)}</span><span style=${{whiteSpace:"nowrap",fontVariantNumeric:"tabular-nums"}}><b>${fmtT(it.tokens)}</b> <span className="sub">${str(it.pct)}%</span></span></div>
+            <div style=${{height:6,borderRadius:3,background:"var(--line)",overflow:"hidden",marginTop:3}}><div style=${{height:"100%",width:Math.min(100,+it.pct||0)+"%",background:it.chrome?"var(--accent)":"var(--ml)"}}></div></div>
+          </div>`)}
+        </div>`)}
+        </div>
+        <div className="sub" style=${{fontSize:12,marginTop:6}}>Laranja = passos que usam a extensão do Chrome; azul = o resto. Cada passo custa o tamanho da conversa até ali, então tarefas com muitos cliques gastam mais.</div>
+      </details>`}
+      ${doHoje.length>0 && html`<details style=${{marginTop:8}}><summary style=${{cursor:"pointer",fontSize:13,fontWeight:600,color:"var(--muted)",padding:"4px 0"}}>Ver execuções de hoje (${doHoje.length})</summary><div style=${{overflowX:"auto",marginTop:8}}><table className="tbl" style=${{minWidth:0}}><thead><tr><th>Hora</th><th>Rotina</th><th>Tokens</th><th>Entrada</th><th>Cache lido</th><th>Cache gravado</th><th>Saída</th><th>Valor na API</th></tr></thead><tbody>
+        ${doHoje.map(t=>html`<tr key=${t.id}><td>${str(t.hora)}</td><td style=${{whiteSpace:"normal",fontWeight:600}}>${str(t.rotina)}</td><td><b>${fmtT(t.tokens)}</b></td><td>${fmtT(t.entrada)}</td><td>${fmtT(t.cache_leitura)}</td><td>${fmtT(t.cache_escrita)}</td><td>${fmtT(t.saida)}</td><td style=${{color:"var(--muted)"}}>${usd(t.custo_usd)}</td></tr>`)}
+      </tbody></table></div></details>`}`}`; })()}
+    </${motion.div}>
     <${motion.div} className="card" style=${{marginBottom:16}} initial=${{opacity:0,y:16}} animate=${{opacity:1,y:0}} transition=${{delay:.22}}>
       <h2>Pessoas por WhatsApp ${wpp.length>0?html`<span className="sub" style=${{fontWeight:400}}> · grupos da bio · atualizado ${str(wpp[0].atualizado)}</span>`:null}</h2>
       ${wpp.length===0 ? html`<div className="sub">Ainda sem contagem dos grupos.</div>` : html`<div style=${{overflowX:"auto"}}><table className="tbl" style=${{minWidth:0}}><thead><tr><th>Grupo</th><th>Pessoas</th><th>Pedidos de entrada</th></tr></thead><tbody>
@@ -324,25 +363,6 @@ function App(){
       </tbody></table></div></details>`}
     </${motion.div}>
 
-    <${motion.div} className="card" style=${{marginBottom:16}} initial=${{opacity:0,y:16}} animate=${{opacity:1,y:0}} transition=${{delay:.29}}>
-      ${(()=>{ const fmtT=n=>{ n=+n||0; return n>=1e6?(n/1e6).toFixed(1).replace(".",",")+" mi":n>=1e3?Math.round(n/1e3)+" mil":String(n); }; const usd=n=>"US$ "+(+n||0).toFixed(2).replace(".",",");
-        const ontem=(()=>{ const d=new Date(hoje+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()-1); return d.toISOString().slice(0,10); })();
-        const dias={}; toks.forEach(t=>{ const k=str(t.data); dias[k]=dias[k]||{data:k,n:0,tokens:0,custo:0}; dias[k].n++; dias[k].tokens+=(+t.tokens||0); dias[k].custo+=(+t.custo_usd||0); });
-        const lista=Object.values(dias).sort((a,b)=>b.data.localeCompare(a.data)).slice(0,7);
-        const H=dias[hoje]||{n:0,tokens:0,custo:0}, O=dias[ontem]||{n:0,tokens:0,custo:0};
-        const ult=toks[0]; const doHoje=toks.filter(t=>t.data===hoje);
-        return html`<h2>Tokens usados ${ult?html`<span className="sub" style=${{fontWeight:400}}> · última execução ${fmtDia(ult.data)} ${str(ult.hora)} (${str(ult.rotina)})</span>`:null}</h2>
-      ${toks.length===0 ? html`<div className="sub">Ainda sem medição de tokens.</div>` : html`
-      <div style=${{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))",gap:8,marginBottom:12}}>
-        ${[["Hoje",H],["Ontem",O]].map(([l,d])=>html`<div key=${l} className="slot" style=${{minWidth:0}}><div className="t"><span>${l}</span><span className="pill" style=${{color:"var(--muted)",background:"color-mix(in srgb, var(--muted) 14%, transparent)"}}>${d.n} execuções</span></div><div style=${{fontSize:24,fontWeight:700,marginTop:6,fontVariantNumeric:"tabular-nums"}}>${fmtT(d.tokens)}</div><div className="sub" style=${{fontSize:12}}>tokens · ${usd(d.custo)} se fosse pela API</div></div>`)}
-      </div>
-      <div style=${{overflowX:"auto"}}><table className="tbl" style=${{minWidth:0,width:"auto"}}><thead><tr><th>Dia</th><th>Execuções</th><th>Tokens</th><th>Média por execução</th><th>Valor na API</th></tr></thead><tbody>
-        ${lista.map(d=>html`<tr key=${d.data}><td>${fmtDia(d.data)}</td><td>${d.n}</td><td><b>${fmtT(d.tokens)}</b></td><td>${fmtT(d.n?d.tokens/d.n:0)}</td><td style=${{color:"var(--muted)"}}>${usd(d.custo)}</td></tr>`)}
-      </tbody></table></div>
-      ${doHoje.length>0 && html`<details style=${{marginTop:8}}><summary style=${{cursor:"pointer",fontSize:13,fontWeight:600,color:"var(--muted)",padding:"4px 0"}}>Ver execuções de hoje (${doHoje.length})</summary><div style=${{overflowX:"auto",marginTop:8}}><table className="tbl" style=${{minWidth:0}}><thead><tr><th>Hora</th><th>Rotina</th><th>Tokens</th><th>Entrada</th><th>Cache lido</th><th>Cache gravado</th><th>Saída</th><th>Valor na API</th></tr></thead><tbody>
-        ${doHoje.map(t=>html`<tr key=${t.id}><td>${str(t.hora)}</td><td style=${{whiteSpace:"normal",fontWeight:600}}>${str(t.rotina)}</td><td><b>${fmtT(t.tokens)}</b></td><td>${fmtT(t.entrada)}</td><td>${fmtT(t.cache_leitura)}</td><td>${fmtT(t.cache_escrita)}</td><td>${fmtT(t.saida)}</td><td style=${{color:"var(--muted)"}}>${usd(t.custo_usd)}</td></tr>`)}
-      </tbody></table></div></details>`}`}`; })()}
-    </${motion.div}>
 
     <div className="cols3">
       <${motion.div} className="card" initial=${{opacity:0,y:16}} animate=${{opacity:1,y:0}} transition=${{delay:.3}}>
