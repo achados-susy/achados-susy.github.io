@@ -149,6 +149,14 @@ const atraso = (p,h) => { const a=mins(p), b=mins(h); return a==null||b==null ? 
 const SLOTS=[["07:00","Café da manhã"],["08:00","Banheiro"],["09:00","Utilidades domésticas"],["12:00","Oferta relâmpago"],["13:00","Acessórios"],["14:00","Kits promocionais"],["18:00","Eletrodomésticos"],["19:00","Automotivo"],["20:00","Decoração"],["21:00","Melhor oferta do dia"]];
 const LOJAS=["Shopee","Mercado Livre"];
 const corLoja=l=>l==="Shopee"?"var(--accent)":"var(--ml)";
+const numBR=v=>{ if(typeof v==="number") return v; const m=/([\d.]+(?:,\d+)?)/.exec(str(v)); return m?parseFloat(m[1].replace(/\./g,"").replace(",",".")):0; };
+const mediaG=g=>g&&g.dias?numBR(g.ganho)/g.dias:null;
+/* seta de alta/queda vs. a coleta anterior (campo `anterior` do doc ganhos) */
+const seta=(atual,ant,fmt)=>{ if(ant==null||atual==null) return null; const d=Math.round((atual-ant)*100)/100; const t="Coleta anterior: "+(fmt?fmt(ant):ant);
+  if(d>0) return html`<span title=${t} style=${{color:"#16a34a",fontSize:"0.8em",marginLeft:5}}>▲</span>`;
+  if(d<0) return html`<span title=${t} style=${{color:"#dc2626",fontSize:"0.8em",marginLeft:5}}>▼</span>`;
+  return html`<span title=${t+" (sem mudança)"} style=${{color:"var(--muted)",fontSize:"0.8em",marginLeft:5}}>=</span>`; };
+const reais=v=>"R$ "+v.toFixed(2).replace(".",",");
 const agoraSP=()=>{ const p=new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit",hour12:false,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()); const g=t=>(p.find(x=>x.type===t)||{}).value; return {iso:g("year")+"-"+g("month")+"-"+g("day"),min:(+g("hour"))*60+(+g("minute"))}; };
 function HBar({label,value,max,color}){ return html`<div className="hb"><span className="lab" title=${label}>${label}</span><span className="tr"><div style=${{width:(max?value/max*100:0)+"%",background:color}}></div></span><span className="v">${value}</span></div>`; }
 
@@ -278,17 +286,18 @@ function App(){
       ${ganhos.length===0 ? html`<div className="sub">Ainda sem números dos portais de afiliados.</div>` : html`<div style=${{overflowX:"auto"}}><table className="tbl" style=${{minWidth:0,width:"auto"}}><thead><tr><th>Loja</th><th>Ganhos<br/>estimados</th><th>Cliques</th><th>Pedidos</th><th>Dias no<br/>automático</th><th>Média<br/>por dia</th><th>Período</th><th>Atualizado</th></tr></thead><tbody>
         ${[...ganhos].sort((a,b)=>str(a.loja).localeCompare(str(b.loja))||(+a.ordem||0)-(+b.ordem||0)).map(g=>html`<tr key=${g.id}>
           <td><span className="store" style=${{color:corLoja(g.loja)}}>${g.loja==="Mercado Livre"?"ML":g.loja==="Shopee"?"SEE":str(g.loja)}</span></td>
-          <td style=${{color:"var(--ok)",fontWeight:700}}>${str(g.ganho)||"—"}</td>
-          <td><b>${str(g.cliques)||"—"}</b></td>
-          <td><b>${str(g.pedidos)||"—"}</b></td>
+          <td style=${{color:"var(--ok)",fontWeight:700}}>${str(g.ganho)||"—"}${g.anterior&&seta(numBR(g.ganho),numBR(g.anterior.ganho),reais)}</td>
+          <td><b>${str(g.cliques)||"—"}</b>${g.anterior&&seta(numBR(g.cliques),numBR(g.anterior.cliques))}</td>
+          <td><b>${str(g.pedidos)||"—"}</b>${g.anterior&&seta(numBR(g.pedidos),numBR(g.anterior.pedidos))}</td>
           <td>${g.dias?str(g.dias)+" dias":"—"}</td>
-          <td>${(()=>{ const m=/([\d.]+(?:,\d+)?)/.exec(str(g.ganho)); const v=m?parseFloat(m[1].replace(/\./g,"").replace(",",".")):0; return g.dias?"R$ "+(v/g.dias).toFixed(2).replace(".",","):"—"; })()}</td>
+          <td>${(()=>{ const m=/([\d.]+(?:,\d+)?)/.exec(str(g.ganho)); const v=m?parseFloat(m[1].replace(/\./g,"").replace(",",".")):0; return g.dias?"R$ "+(v/g.dias).toFixed(2).replace(".",","):"—"; })()}${g.anterior&&seta(mediaG(g),mediaG(g.anterior),reais)}</td>
           <td>${str(g.periodo)||"—"}</td>
           <td style=${{color:"var(--muted)"}}>${str(g.atualizado)||"—"}</td>
         </tr>`)}
         ${(()=>{ const num=v=>{ const m=/([\d.]+(?:,\d+)?)/.exec(str(v)); return m?parseFloat(m[1].replace(/\./g,"").replace(",",".")):0; }; const sc=ganhos.reduce((a,g)=>a+num(g.cliques),0), sp=ganhos.reduce((a,g)=>a+num(g.pedidos),0), sg=ganhos.reduce((a,g)=>a+num(g.ganho),0);
-          return html`<tr style=${{fontWeight:700}}><td>Total</td><td style=${{color:"var(--ok)"}}>${"R$ "+sg.toFixed(2).replace(".",",")}</td><td>${sc}</td><td>${sp}</td><td>${Math.floor((Date.parse(hoje+"T12:00:00Z")-Date.parse("2026-12-08T12:00:00Z"))/864e5)+1} dias</td><td>${"R$ "+ganhos.reduce((a,g)=>a+(g.dias?num(g.ganho)/g.dias:0),0).toFixed(2).replace(".",",")}</td><td style=${{color:"var(--muted)",fontWeight:400}}>as duas lojas</td><td></td></tr>`; })()}
-      </tbody></table></div>`}
+          const temAnt=ganhos.every(g=>g.anterior), A=k=>ganhos.reduce((a,g)=>a+numBR(g.anterior[k]),0), sm=ganhos.reduce((a,g)=>a+(g.dias?num(g.ganho)/g.dias:0),0);
+          return html`<tr style=${{fontWeight:700}}><td>Total</td><td style=${{color:"var(--ok)"}}>${"R$ "+sg.toFixed(2).replace(".",",")}${temAnt&&seta(sg,A("ganho"),reais)}</td><td>${sc}${temAnt&&seta(sc,A("cliques"))}</td><td>${sp}${temAnt&&seta(sp,A("pedidos"))}</td><td>${Math.floor((Date.parse(hoje+"T12:00:00Z")-Date.parse("2026-12-08T12:00:00Z"))/864e5)+1} dias</td><td>${"R$ "+sm.toFixed(2).replace(".",",")}${temAnt&&seta(sm,ganhos.reduce((a,g)=>a+(mediaG(g.anterior)||0),0),reais)}</td><td style=${{color:"var(--muted)",fontWeight:400}}>as duas lojas</td><td></td></tr>`; })()}
+      </tbody></table>${(()=>{ const g0=ganhos.find(g=>g.anterior&&g.anterior.atualizado); return g0?html`<div className="sub" style=${{marginTop:6}}><span style=${{color:"#16a34a"}}>▲</span> subiu · <span style=${{color:"#dc2626"}}>▼</span> caiu · = igual, comparado com a coleta anterior (${str(g0.anterior.atualizado)})</div>`:null; })()}</div>`}
     </${motion.div}>
 
     <${motion.div} className="card" style=${{marginBottom:16}} initial=${{opacity:0,y:16}} animate=${{opacity:1,y:0}} transition=${{delay:.29}}>
