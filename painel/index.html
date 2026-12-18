@@ -146,7 +146,7 @@ const str = v => v==null ? "" : String(v);
 const mins = s => { const m=/^(\d{1,2}):(\d{2})$/.exec(str(s)); return m ? (+m[1])*60+(+m[2]) : null; };
 const atraso = (p,h) => { const a=mins(p), b=mins(h); return a==null||b==null ? null : b-a; };
 
-const SLOTS=[["07:00","Café da manhã"],["08:00","Banheiro"],["09:00","Utilidades domésticas"],["12:00","Oferta relâmpago"],["13:00","Acessórios"],["14:00","Kits promocionais"],["18:00","Eletrodomésticos"],["19:00","Automotivo"],["20:00","Decoração"],["21:00","Melhor oferta do dia"]];
+const SLOTS=[["07:00","Café da manhã e cozinha"],["10:00","Casa, banheiro e utilidades"],["12:00","Oferta relâmpago"],["15:00","Acessórios e kits"],["19:00","Eletrodomésticos e decoração"],["22:00","Melhor oferta do dia"]];
 const LOJAS=["Shopee","Mercado Livre"];
 const corLoja=l=>l==="Shopee"?"var(--accent)":"var(--ml)";
 const numBR=v=>{ if(typeof v==="number") return v; const m=/([\d.]+(?:,\d+)?)/.exec(str(v)); return m?parseFloat(m[1].replace(/\./g,"").replace(",",".")):0; };
