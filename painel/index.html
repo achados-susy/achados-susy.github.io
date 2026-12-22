@@ -153,7 +153,12 @@ const str = v => v==null ? "" : String(v);
 const mins = s => { const m=/^(\d{1,2}):(\d{2})$/.exec(str(s)); return m ? (+m[1])*60+(+m[2]) : null; };
 const atraso = (p,h) => { const a=mins(p), b=mins(h); return a==null||b==null ? null : b-a; };
 
-const SLOTS=[["07:00","Café da manhã e cozinha"],["08:00","Ferramentas"],["10:00","Casa, banheiro e utilidades"],["12:00","Oferta relâmpago"],["15:00","Acessórios e kits"],["19:00","Eletrodomésticos e decoração"],["20:00","Ferramentas"],["22:00","Melhor oferta do dia"]];
+const SLOTS_ATE_2212=[["07:00","Café da manhã e cozinha"],["08:00","Ferramentas"],["10:00","Casa, banheiro e utilidades"],["12:00","Oferta relâmpago"],["15:00","Acessórios e kits"],["19:00","Eletrodomésticos e decoração"],["20:00","Ferramentas"],["22:00","Melhor oferta do dia"]];
+/* desde 23/12/2026: 2 lotes por dia, 4 ofertas de cada loja em cada um */
+const SLOTS_LOTES=[["12:00","Café e cozinha, ferramentas, casa e banheiro, oferta relâmpago"],["22:00","Acessórios, eletrodomésticos e decoração, ferramentas, melhor oferta do dia"]];
+const emLotes=dia=>str(dia)>="2026-12-23";
+const slotsDe=dia=>emLotes(dia)?SLOTS_LOTES:SLOTS_ATE_2212;
+const porSlot=dia=>emLotes(dia)?4:1;
 const LOJAS=["Shopee","Mercado Livre"];
 const corLoja=l=>l==="Shopee"?"var(--accent)":"var(--ml)";
 const numBR=v=>{ if(typeof v==="number") return v; const m=/([\d.]+(?:,\d+)?)/.exec(str(v)); return m?parseFloat(m[1].replace(/\./g,"").replace(",",".")):0; };
@@ -245,9 +250,10 @@ function App(){
   },[rows]);
   const maxDia = Math.max(1,...porDia.map(d=>d.total));
 
+  const SLOTS = slotsDe(hoje);
   const hojeRows = all.filter(r=>r.data===hoje);
   const extras = [...new Set(hojeRows.map(r=>str(r.programado)).filter(h=>mins(h)!=null && !SLOTS.some(([x])=>x===h)))].map(h=>[h,(hojeRows.find(r=>r.programado===h)||{}).categoria||"horário antigo"]);
-  const diaSlots = [...SLOTS,...extras.map(([h,c])=>[h,str(c).split(" (")[0]+" (horário antigo)"])].sort((a,b)=>mins(a[0])-mins(b[0]));
+  const diaSlots = [...SLOTS,...extras.map(([h,c])=>[h,str(c).split(" (")[0]+(emLotes(hoje)?"":" (horário antigo)")])].sort((a,b)=>mins(a[0])-mins(b[0]));
   const proximo = SLOTS.find(([h])=>mins(h)>=sp.min) || null;
   const faltam = proximo ? mins(proximo[0])-sp.min : null;
   const calcPont = arr=>{ const ds=arr.filter(r=>r.status==="enviado").map(r=>atraso(r.programado,r.hora)).filter(d=>d!=null).map(d=>Math.max(0,d));
@@ -286,7 +292,7 @@ function App(){
       <${Kpi} i=${0} label="Enviadas" value=${cnt(doDia,"enviado")} total=${doDia.length} color="var(--ok)"/>
       <${Kpi} i=${1} label="Puladas" value=${cnt(doDia,"pulado")} total=${doDia.length} color="var(--warn)"/>
       <${Kpi} i=${2} label="Falhas" value=${cnt(doDia,"falha")} total=${doDia.length} color="var(--err)"/>
-      <${Kpi} i=${3} label="Total do dia" value=${doDia.length} total=${SLOTS.length*2} color="var(--accent)"/>
+      <${Kpi} i=${3} label="Total do dia" value=${doDia.length} total=${slotsDe(refDia).length*2*porSlot(refDia)} color="var(--accent)"/>
     </div>
 
     <${motion.div} className="card" style=${{marginBottom:16}} initial=${{opacity:0,y:16}} animate=${{opacity:1,y:0}} transition=${{delay:.2}}>
@@ -360,10 +366,11 @@ function App(){
         ${diaSlots.map(([h,cat])=>{ const passou=mins(h)<sp.min; return html`<div key=${h} className=${"slot"+(proximo&&proximo[0]===h?" next":"")}>
           <div className="t"><span>${h}</span>${proximo&&proximo[0]===h?html`<span className="pill" style=${{color:"var(--accent)",background:"color-mix(in srgb, var(--accent) 14%, transparent)"}}>próximo</span>`:null}</div>
           <div className="c">${cat}</div>
-          ${LOJAS.map(l=>{ const r=hojeRows.find(x=>x.loja===l&&x.programado===h); let lab,c;
-            if(r){ const st=ST[r.status]||{label:str(r.status),c:"var(--muted)"}; lab=st.label+(r.hora?" "+str(r.hora):""); c=st.c; }
+          ${LOJAS.map(l=>{ const rs=hojeRows.filter(x=>x.loja===l&&x.programado===h), r=rs[0]; let lab,c;
+            if(rs.length>1){ const ok=cnt(rs,"enviado"), pul=cnt(rs,"pulado"), fal=cnt(rs,"falha"); lab=[[ok,"enviada"],[pul,"pulada"],[fal,"falha"]].map(([n,t])=>n?n+" "+t+(n>1?"s":""):"").filter(Boolean).join(", "); c=fal?"var(--err)":pul?"var(--warn)":"var(--ok)"; }
+            else if(r){ const st=ST[r.status]||{label:str(r.status),c:"var(--muted)"}; lab=st.label+(r.hora?" "+str(r.hora):""); c=st.c; }
             else if(passou){ lab="sem registro"; c="var(--muted)"; } else { lab="aguardando"; c="var(--muted)"; }
-            return html`<div className="s" key=${l} title=${r?str(r.produto):""}><span className="store" style=${{color:corLoja(l)}}>${l==="Shopee"?"Shopee":"ML"}</span><span className="pill" style=${{color:c,background:"color-mix(in srgb, "+c+" 14%, transparent)"}}>${lab}</span></div>`; })}
+            return html`<div className="s" key=${l} title=${rs.map(x=>str(x.produto)).join(" · ")}><span className="store" style=${{color:corLoja(l)}}>${l==="Shopee"?"Shopee":"ML"}</span><span className="pill" style=${{color:c,background:"color-mix(in srgb, "+c+" 14%, transparent)"}}>${lab}</span></div>`; })}
         </div>`; })}
       </div>
     </${motion.div}>
